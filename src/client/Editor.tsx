@@ -7,13 +7,13 @@ import Placeholder from '@tiptap/extension-placeholder'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
 import { DRAWING } from '../shared/doc'
-import { languageOf, otherLanguage, SPEECH_LANGUAGES, wordsToParagraphs, type SpeechLanguage, type SpokenChoice } from '../shared/speech'
+import { INDIAN_LANGUAGES, languageOf, SPEECH_LANGUAGES, wordsToParagraphs, type IndianLanguage, type SpeechLanguage, type SpokenChoice } from '../shared/speech'
 import type { DocNode } from '../shared/types'
 import { api, errorText } from './api'
 import { DrawingCanvas } from './DrawingCanvas'
 import { Said, Sticker, Translation, VoiceNote } from './nodes'
 import { SECTIONS } from './sections'
-import { savedLanguage, saveLanguage, transcribe } from './speech'
+import { savedLanguage, savedTarget, saveLanguage, saveTarget, transcribe } from './speech'
 import { EmojiPicker, StickerPicker } from './StickerPicker'
 import { translate } from './translate'
 import { VoiceRecorder } from './VoiceRecorder'
@@ -69,6 +69,7 @@ export function JournalEditor({
   // The address is an earlier drawing being carried on with.
   const [drawing, setDrawing] = useState<{ from: string | null } | null>(null)
   const [language, setLanguage] = useState(savedLanguage)
+  const [target, setTarget] = useState(savedTarget)
   const [listening, setListening] = useState<{ label: string; stop: () => void } | null>(null)
   // What the last voice note became, so it can be heard again in the other language.
   const [written, setWritten] = useState<{ src: string; language: SpeechLanguage; paragraphs: DocNode[] } | null>(null)
@@ -208,7 +209,7 @@ export function JournalEditor({
     if (!editor || stopListening.current) return false
     // Read fresh: a recorder that is still running holds on to the choice from when it started.
     const spoken = asked ?? savedLanguage()
-    const earlier = written?.src === src ? written.paragraphs : []
+    const earlier = written?.src === src ? written : null
     const control = new AbortController()
     const stop = () => control.abort()
     stopListening.current = stop
@@ -224,8 +225,9 @@ export function JournalEditor({
         setPhotoError(
           spoken === 'auto'
             ? 'No words were heard in that voice note. Play it to check that the microphone picked you up.'
-            : `No ${SPEECH_LANGUAGES[spoken].name} words were heard in that voice note. Was it in ${SPEECH_LANGUAGES[otherLanguage(spoken)].name}?`
+            : `No ${SPEECH_LANGUAGES[spoken].name} words were heard in that voice note. Try another language under “Spoken in”.`
         )
+        setWritten(earlier)
         return false
       }
       // Found again now, because the writer may have typed or moved things meanwhile.
@@ -236,7 +238,7 @@ export function JournalEditor({
       if (after < 0) return false
       // A second try, or the same words again, takes the place of the first, unless the writer has changed it since.
       let end = after
-      for (const paragraph of asked ? earlier : paragraphs) {
+      for (const paragraph of earlier?.paragraphs ?? paragraphs) {
         const node = editor.state.doc.nodeAt(end)
         if (node?.type.name !== 'paragraph' || node.textContent !== paragraph.content?.[0]?.text) {
           end = after
@@ -249,6 +251,7 @@ export function JournalEditor({
       return true
     } catch (err) {
       if (!control.signal.aborted) setPhotoError(errorText(err))
+      setWritten(earlier)
       return false
     } finally {
       stopListening.current = null
@@ -256,7 +259,7 @@ export function JournalEditor({
     }
   }
 
-  /** Puts the note's words in the other language under them, writing them out first if needed. */
+  /** Puts the note's words in English, or English ones in the chosen language, under them, writing them out first if needed. */
   const translateVoice = async (src: string) => {
     if (!editor || stopListening.current) return
     if (!wordsOf(src).length && !(await writeOut(src))) return
@@ -264,7 +267,7 @@ export function JournalEditor({
     const words = wordsOf(src).map(({ text }) => text)
     if (!words.length) return
     const from = languageOf(words.join(' '))
-    const to = otherLanguage(from)
+    const to = from === 'en' ? savedTarget() : 'en'
     const control = new AbortController()
     const stop = () => control.abort()
     stopListening.current = stop
@@ -495,10 +498,28 @@ export function JournalEditor({
                       saveLanguage(chosen)
                     }}
                   >
-                    <option value="auto">Tamil or English (work it out)</option>
+                    <option value="auto">Work it out for me</option>
                     {Object.entries(SPEECH_LANGUAGES).map(([code, { name }]) => (
                       <option key={code} value={code}>
                         {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Translate English to{' '}
+                  <select
+                    className="speech-language"
+                    value={target}
+                    onChange={(event) => {
+                      const chosen = event.target.value as IndianLanguage
+                      setTarget(chosen)
+                      saveTarget(chosen)
+                    }}
+                  >
+                    {INDIAN_LANGUAGES.map((code) => (
+                      <option key={code} value={code}>
+                        {SPEECH_LANGUAGES[code].name}
                       </option>
                     ))}
                   </select>
@@ -508,12 +529,22 @@ export function JournalEditor({
           )}
           {written && !listening && (
             <div className="recorder-bar" role="status">
-              <span>Written out in {SPEECH_LANGUAGES[written.language].name}.</span>
+              <label>
+                Written out in{' '}
+                <select
+                  className="speech-language"
+                  value={written.language}
+                  onChange={(event) => void writeOut(written.src, event.target.value as SpeechLanguage)}
+                >
+                  {Object.entries(SPEECH_LANGUAGES).map(([code, { name }]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button type="button" className="btn-soft" onClick={() => void translateVoice(written.src)}>
-                Translate to {SPEECH_LANGUAGES[otherLanguage(written.language)].name}
-              </button>
-              <button type="button" className="btn-soft" onClick={() => void writeOut(written.src, otherLanguage(written.language))}>
-                Try {SPEECH_LANGUAGES[otherLanguage(written.language)].name} instead
+                Translate to {SPEECH_LANGUAGES[written.language === 'en' ? target : 'en'].name}
               </button>
               <button type="button" className="btn-soft" onClick={() => setWritten(null)}>
                 Looks right

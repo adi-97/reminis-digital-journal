@@ -8,6 +8,7 @@
     "dev": "concurrently -k -n server,client \"node --watch --import tsx src/server/index.ts\" \"vite\"",
     "build": "vite build",
     "start": "tsx src/server/index.ts",
+    "exe": "vite build && node scripts/build-exe.mjs",
     "speech": "node scripts/get-speech.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

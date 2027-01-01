@@ -47,4 +47,7 @@ it('a translation can be searched and exported, and does not count as words writ
   expect(docToMarkdown(page, (src) => src)).toBe('நல்ல நாள்\n\n> *Translation · English*\n>\n> Good day\n> \n> Bye')
   expect(languageOf('இன்று office போனேன்')).toBe('ta')
   expect(languageOf('Went to the office today')).toBe('en')
+  expect(languageOf('ఈరోజు office వెళ్ళాను')).toBe('te')
+  expect(languageOf('ಇಂದು office ಹೋದೆ')).toBe('kn')
+  expect(languageOf('ഇന്ന് office പോയി')).toBe('ml')
 })

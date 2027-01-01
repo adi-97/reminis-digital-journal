@@ -224,7 +224,7 @@ test('a voice note is translated under its words, and again after they are corre
       postMessage() {
         const words = ['இன்று', 'நல்ல', 'நாள்'].map((text, i) => ({ text, start: i, end: i + 1 }))
         words.push({ text: 'நன்றி', start: 9, end: 10 })
-        setTimeout(() => this.onmessage?.({ data: { type: 'words', words } }))
+        setTimeout(() => this.onmessage?.({ data: { type: 'words', words, language: 'ta' } }))
       }
       terminate() {}
     }
@@ -285,6 +285,53 @@ test('a voice note is translated under its words, and again after they are corre
   await page.getByRole('button', { name: 'Delete translation' }).click()
   await expect(page.locator('.translation')).toHaveCount(0)
   await expect(said).toHaveCount(2)
+})
+
+test('a voice note is tried in another language, and English goes to the chosen one', async ({ page }) => {
+  await page.addInitScript(() => {
+    const heard: Record<string, string> = { auto: 'ಒಳ್ಳೆಯ ದಿನ', te: 'మంచి రోజు', en: 'Good day' }
+    class Engine {
+      onmessage?: (event: unknown) => void
+      postMessage({ language }: { language: string }) {
+        const words = heard[language] ? [{ text: heard[language], start: 0, end: 1 }] : []
+        setTimeout(() => this.onmessage?.({ data: { type: 'words', words, language: language === 'auto' ? 'kn' : language } }))
+      }
+      terminate() {}
+    }
+    Object.assign(window, { Worker: Engine })
+    Object.defineProperty(window, 'Translator', {
+      value: {
+        availability: async () => 'available',
+        create: async (pair: { sourceLanguage: string; targetLanguage: string }) => ({
+          translate: async (text: string) => `${pair.sourceLanguage}>${pair.targetLanguage} ${text}`,
+          destroy() {}
+        })
+      }
+    })
+  })
+  await freshPage(page, 'Many tongues')
+  await page.getByRole('button', { name: 'Record a voice note' }).click()
+  await expect(page.getByText(/^Recording 0:0[1-9]/)).toBeVisible()
+  await page.getByLabel('Translate English to').selectOption('te')
+  await page.screenshot({ path: test.info().outputPath('choices.png') })
+  await page.getByRole('button', { name: 'Stop and write it out' }).click()
+  const said = page.locator('.tiptap-doc > p[data-said]')
+  const writtenIn = page.getByLabel('Written out in')
+  await expect(said).toHaveText(['ಒಳ್ಳೆಯ ದಿನ'])
+  await expect(writtenIn).toHaveValue('kn')
+  await writtenIn.selectOption('te')
+  await expect(said).toHaveText(['మంచి రోజు'])
+  // Hearing nothing keeps the words that are there, and the choice to try again.
+  await writtenIn.selectOption('ml')
+  await expect(page.getByRole('alert')).toContainText('No മലയാളം (Malayalam) words were heard')
+  await expect(said).toHaveText(['మంచి రోజు'])
+  await expect(writtenIn).toHaveValue('te')
+  await writtenIn.selectOption('en')
+  await expect(said).toHaveText(['Good day'])
+  await page.screenshot({ path: test.info().outputPath('written.png') })
+  await page.getByRole('button', { name: 'Translate to తెలుగు (Telugu)' }).click()
+  await expect(page.locator('.translation-words p')).toHaveText(['en>te Good day'])
+  await expect(page.getByText('Translation · తెలుగు (Telugu)')).toBeVisible()
 })
 
 test('a voice note that cannot be saved is kept to try again', async ({ page }) => {

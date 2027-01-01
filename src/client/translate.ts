@@ -27,7 +27,7 @@ export async function translate(
   const state = await chrome.availability(pair)
   signal.throwIfAborted()
   if (state === 'unavailable') {
-    throw new Error(`Chrome cannot translate ${SPEECH_LANGUAGES[from].name} to ${SPEECH_LANGUAGES[to].name} on this computer.`)
+    throw new Error(`Chrome cannot translate ${SPEECH_LANGUAGES[from].name} to ${SPEECH_LANGUAGES[to].name} yet.`)
   }
   const fetching = state !== 'available'
   // Chrome only starts a download just after a click, and writing out a long voice note takes longer than that.
