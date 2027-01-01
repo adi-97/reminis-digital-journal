@@ -1,0 +1,153 @@
+/* The moment the diary opens (Opening.tsx). Timeline: wobble 0-0.4 s, cover and pages swing 0.4-1.1 s,
+   stickers fly from 0.55 s, the real book bounces in from 1.05 s. Reduced motion skips all of it. */
+
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 1800px;
+  perspective-origin: var(--at-x) var(--at-y);
+  --fit: 0.88;
+}
+
+/* Takes clicks until the real book has arrived, then lets them through. */
+.opening-skip {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  animation: openingLetGo 1.3s both;
+}
+
+.opening-rays {
+  position: absolute;
+  left: var(--at-x);
+  top: var(--at-y);
+  width: 190vmax;
+  height: 190vmax;
+  margin: -95vmax;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--rose) 0 12deg, transparent 12deg 24deg);
+  mask-image: radial-gradient(circle, #000 10%, transparent 62%);
+  animation: openingRays 1.5s 0.35s ease-out both;
+}
+
+.opening-book {
+  position: absolute;
+  left: var(--at-x);
+  top: var(--at-y);
+  translate: -50% -50%;
+  transform-style: preserve-3d;
+  animation: openingBook 1.45s linear both;
+}
+
+.opening-back,
+.opening-leaf,
+.opening-cover,
+.opening-cover > .closed-book,
+.opening-lining {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.opening-back,
+.opening-lining {
+  border-radius: 6px 14px 14px 6px;
+  background: linear-gradient(145deg, var(--cover-light), var(--cover) 55%, var(--cover-deep));
+}
+
+.opening-back::before,
+.opening-lining::before,
+.opening-leaf {
+  border-radius: 3px 9px 9px 3px;
+  background: linear-gradient(90deg, var(--paper-edge), var(--paper) 14%);
+}
+
+.opening-back::before,
+.opening-lining::before {
+  content: '';
+  position: absolute;
+  inset: 9px 10px 9px 0;
+}
+
+.opening-leaf {
+  inset: 9px 10px 9px 0;
+  width: auto;
+  height: auto;
+  box-shadow: 0 0 0 1px var(--paper-edge);
+  transform-origin: left;
+  transform: translateZ(calc(5px - var(--i) * 1px));
+  animation: openingLeaf 0.6s calc(0.5s + var(--i) * 0.07s) cubic-bezier(0.45, 0.05, 0.3, 1) both;
+}
+
+.opening-cover {
+  transform-style: preserve-3d;
+  transform-origin: left;
+  animation: openingCover 0.68s 0.38s cubic-bezier(0.5, -0.25, 0.3, 1.1) both;
+}
+
+.opening-cover > .closed-book { backface-visibility: hidden; transform: none; }
+.opening-lining { backface-visibility: hidden; transform: rotateY(180deg); }
+
+.opening-piece {
+  position: absolute;
+  left: var(--at-x);
+  top: var(--at-y);
+  width: var(--size);
+  margin: calc(var(--size) / -2);
+  font-size: calc(var(--size) * 0.8);
+  line-height: 1;
+  text-align: center;
+  animation: openingPiece 1.15s both;
+}
+.opening-piece img { display: block; width: 100%; }
+
+/* The book underneath. The class goes when the opening ends, so no transform is left on it. */
+.desk.arriving .app-shell { animation: openingArrive 0.62s 1.05s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+
+/* Retro books move like an old game, a few frames at a time. */
+:root[data-look='retro'] .opening * { animation-timing-function: steps(5, end); }
+
+@media (max-width: 920px) {
+  .opening { --fit: 0.56; }
+}
+
+@keyframes openingLetGo {
+  0%, 99% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+@keyframes openingRays {
+  0% { opacity: 0; transform: scale(0.1) rotate(0); }
+  35% { opacity: 0.6; }
+  100% { opacity: 0; transform: scale(1) rotate(80deg); }
+}
+/* Half a cover to the right puts the spine in the middle once it is open. */
+@keyframes openingBook {
+  0% { transform: none; }
+  7% { transform: scale(1.1, 0.86) translateY(4%); }
+  15% { transform: scale(0.92, 1.1) translateY(-9%) rotate(-5deg); }
+  22% { transform: scale(1.06, 0.95) rotate(4deg); }
+  29% { transform: rotate(-2deg); }
+  62%, 72% { transform: translateX(calc(50% * var(--fit))) scale(var(--fit)); opacity: 1; }
+  100% { transform: translateX(calc(50% * var(--fit) * 1.5)) scale(calc(var(--fit) * 1.5)); opacity: 0; }
+}
+@keyframes openingCover {
+  from { transform: translateZ(7px) rotateY(0); }
+  to { transform: translateZ(0) rotateY(-180deg); }
+}
+@keyframes openingLeaf {
+  from { transform: translateZ(calc(5px - var(--i) * 1px)) rotateY(0); }
+  to { transform: translateZ(calc(1px + var(--i) * 1px)) rotateY(calc(-178deg + var(--i) * 2deg)); }
+}
+@keyframes openingPiece {
+  0% { opacity: 0; transform: scale(0); animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1); }
+  10% { opacity: 1; }
+  55% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1.15) rotate(var(--spin)); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 34vh)) scale(0.8) rotate(calc(var(--spin) * 1.7)); }
+}
+@keyframes openingArrive {
+  from { opacity: 0; transform: scale(0.7) rotate(-2deg); }
+}

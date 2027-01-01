@@ -1,0 +1,397 @@
+/* How the screen is arranged. themes.ts sets data-layout on <html>; the same elements are placed differently
+   for each one. Loaded last, so it also decides what a phone looks like (at the end). */
+
+:root {
+  --line: 1px solid var(--paper-edge);
+  --round: 12px;
+  --lift: var(--shadow-book);
+  --studio: 400px;
+}
+:root[data-look='cartoon'] { --line: 3px solid #181412; --round: 20px; --lift: 6px 6px 0 #181412; }
+:root[data-look='retro'] { --line: 2px solid #1b1b1b; --round: 0px; --lift: 5px 5px 0 rgba(0, 0, 0, 0.35); }
+:root[data-theme='retro-70s'] { --round: 26px; }
+:root[data-look='notebook'] { --round: 5px; --lift: 0 14px 34px rgba(30, 24, 20, 0.24); }
+:root[data-look='planner'] { --round: 14px; --lift: 0 14px 34px rgba(30, 24, 20, 0.18); }
+
+.desk {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+.desk.closed { display: grid; place-items: center; padding: 16px; perspective: 1800px; }
+.cover-themes { position: absolute; top: 16px; right: 16px; z-index: 2; }
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: grid;
+  grid-template: 'top top' auto 'nav main' minmax(0, 1fr) / 76px minmax(0, 1fr);
+  gap: 10px 0;
+  padding: 10px 14px 14px;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+
+.brand,
+.themes-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: var(--line);
+  border-radius: min(var(--round), 999px);
+  background: var(--cover);
+  color: var(--cover-accent);
+  font-size: 0.92rem;
+  white-space: nowrap;
+  min-width: 0;
+}
+.brand-name { padding-right: 6px; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-hand); font-size: 1.15rem; }
+.themes-btn { font-weight: 600; flex-shrink: 0; box-shadow: var(--shadow-soft); }
+.brand:hover,
+.themes-btn:hover,
+.themes-btn[aria-expanded='true'] { background: var(--cover-light); }
+.brand:focus-visible,
+.themes-btn:focus-visible,
+.ribbon-tab:focus-visible { outline: 3px solid var(--cover-accent); outline-offset: -5px; }
+
+/* ---------- Navigation ---------- */
+
+.ribbon-tabs { grid-area: nav; display: flex; flex-direction: column; gap: 6px; padding-top: 26px; min-width: 0; }
+
+.ribbon-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 56px;
+  padding: 0 4px;
+  border: var(--line);
+  border-right: none;
+  border-radius: var(--round) 0 0 var(--round);
+  background: var(--tab);
+  color: var(--ink);
+}
+.ribbon-tab:hover { background: var(--tab-hover); }
+.ribbon-tab.active { background: var(--cover); color: var(--cover-accent); }
+.ribbon-tab.small-only { display: none; }
+.tab-name { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size: 0.7rem; line-height: 1; white-space: nowrap; }
+
+/* ---------- Pages ---------- */
+
+.book-cover-frame { grid-area: main; min-height: 0; }
+.book-spread { grid-template-columns: clamp(310px, 29vw, 500px) 24px minmax(0, 1fr); min-width: 0; }
+
+.page { --px: clamp(20px, 2.6vw, 46px); --py: 22px; }
+.page-left { padding: var(--py) var(--px) 26px; }
+.page-right { padding: var(--py) var(--px) 0; }
+.page > * { flex-shrink: 0; }
+.window-bar { display: none; }
+.date-short { display: none; }
+
+/* Open book is the arrangement above. */
+
+/* Full page: writing gets the whole screen and a panel slides in beside it when asked for. */
+:root[data-layout='page'] .ribbon-tab.small-only { display: flex; }
+:root[data-layout='page'] .ribbon-tabs:has(.small-only.active) .ribbon-tab.active:not(.small-only) { background: var(--tab); color: var(--ink); }
+:root[data-layout='page'] .book-cover-frame { padding: 0; border: none; background: none; box-shadow: none; }
+:root[data-layout='page'] .book-spread { border: var(--line); border-radius: var(--round); box-shadow: var(--lift); }
+:root[data-layout='page'] .spine { display: none; }
+:root[data-layout='page'] .show-right { grid-template-columns: minmax(0, 1fr); }
+:root[data-layout='page'] .show-right .page-left { display: none; }
+:root[data-layout='page'] .show-left { grid-template-columns: clamp(310px, 27vw, 440px) minmax(0, 1fr); }
+:root[data-layout='page'] .page-left { border-right: 1px solid var(--paper-edge); box-shadow: none; }
+:root[data-layout='page'] .page-right { --px: clamp(20px, 5vw, 96px); box-shadow: none; animation-name: pageLift; }
+
+/* A notebook is bound down the side, and a legal pad across the top. */
+:root[data-look='notebook'][data-layout='page'] .book-spread {
+  padding-left: 40px;
+  background:
+    radial-gradient(circle at 20px 50%, rgba(30, 26, 22, 0.62) 6px, rgba(30, 26, 22, 0.2) 7px, transparent 8px) 0 0 / 40px 34px repeat-y,
+    var(--paper);
+}
+:root[data-theme='nb-legal'][data-layout='page'] .book-spread {
+  padding: 34px 0 0;
+  background: linear-gradient(var(--cover), var(--cover)) 0 0 / 100% 26px no-repeat, repeating-linear-gradient(90deg, var(--ink-faint) 0 6px, transparent 6px 14px) 0 30px / 100% 1px no-repeat, var(--paper);
+}
+:root[data-look='notebook'] .page-right { padding-left: calc(var(--px) + 20px); }
+
+/* Cards: everything is its own sheet on the desk, with navigation along the top. */
+:root[data-layout='cards'] .app-shell { grid-template: 'brand nav tools' auto 'main main main' minmax(0, 1fr) / auto minmax(0, 1fr) auto; gap: 14px; }
+:root[data-layout='cards'] .topbar { display: contents; }
+:root[data-layout='cards'] .brand { grid-area: brand; height: 46px; max-width: 240px; }
+:root[data-layout='cards'] .topbar-tools { grid-area: tools; }
+:root[data-layout='cards'] .themes-btn:not(.cover-themes) { height: 46px; }
+:root[data-layout='cards'] .ribbon-tabs { flex-direction: row; justify-content: center; gap: 8px; padding: 0; }
+:root[data-layout='cards'] .ribbon-tab { flex-direction: row; gap: 7px; height: 46px; padding: 0 clamp(8px, 1.1vw, 18px); border: var(--line); border-radius: min(var(--round), 23px); }
+:root[data-layout='cards'] .tab-name { font-size: 0.82rem; }
+:root[data-layout='cards'] .book-cover-frame,
+:root[data-layout='windows'] .book-cover-frame { padding: 0; border: none; border-radius: 0; background: none; box-shadow: none; }
+:root[data-layout='cards'] .book-spread,
+:root[data-layout='windows'] .book-spread { grid-template-columns: clamp(310px, 27vw, 460px) minmax(0, 1fr); gap: 16px; overflow: visible; border: none; border-radius: 0; background: none; box-shadow: none; }
+:root[data-layout='cards'] .spine,
+:root[data-layout='windows'] .spine { display: none; }
+:root[data-layout='cards'] .page { border: var(--line); border-radius: max(var(--round), 4px); box-shadow: var(--lift); }
+:root[data-layout='cards'] .page-right { border-top: 12px solid var(--cover); animation-name: pageLift; }
+
+/* Windows: two windows on a desktop, with the navigation as its taskbar. */
+:root[data-layout='windows'] .app-shell { grid-template: 'top' auto 'main' minmax(0, 1fr) 'nav' auto / minmax(0, 1fr); gap: 10px; padding-bottom: 0; }
+:root[data-layout='windows'] .page { border: 2px solid var(--cover); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.5), 4px 4px 0 rgba(0, 0, 0, 0.35); }
+:root[data-layout='windows'] .page-right { animation-name: pageLift; }
+.window-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.window-buttons { display: inline-flex; gap: 3px; }
+.window-buttons i { display: grid; place-items: center; width: 20px; height: 18px; border: 1px solid var(--cover-accent); font-style: normal; font-size: 0.72rem; }
+:root[data-layout='windows'] .window-bar {
+  position: sticky;
+  top: calc(var(--py) * -1);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 30px;
+  margin: calc(var(--py) * -1) calc(var(--px) * -1) 14px;
+  padding: 0 6px 0 12px;
+  background: var(--cover);
+  color: var(--cover-accent);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+:root[data-layout='windows'] .ribbon-tabs { flex-direction: row; gap: 6px; margin: 0 -14px; padding: 6px 14px; background: var(--paper-warm); border-top: 2px solid var(--cover); }
+:root[data-layout='windows'] .ribbon-tab { flex: 0 1 150px; flex-direction: row; justify-content: flex-start; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--ink-faint); border-radius: 0; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(0, 0, 0, 0.3); }
+:root[data-layout='windows'] .ribbon-tab.active { box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.35); }
+:root[data-layout='windows'] .tab-name { font-size: 0.8rem; }
+
+/* Planner: the day comes first, with the panel and index tabs down the right edge. */
+:root[data-layout='planner'] .app-shell { grid-template: 'top top' auto 'main nav' minmax(0, 1fr) / minmax(0, 1fr) 76px; }
+:root[data-layout='planner'] .ribbon-tab { border: var(--line); border-left: none; border-radius: 0 var(--round) var(--round) 0; }
+:root[data-layout='planner'] .ribbon-tab:nth-child(3n):not(.active) { background: color-mix(in srgb, var(--paper) 62%, var(--rose)); }
+:root[data-layout='planner'] .ribbon-tab.active { background: var(--cover); }
+:root[data-layout='planner'] .book-cover-frame { padding: 0; border: none; background: none; box-shadow: none; }
+:root[data-layout='planner'] .book-spread { grid-template-columns: minmax(0, 1fr) clamp(310px, 27vw, 430px); border: var(--line); border-radius: var(--round); box-shadow: var(--lift); }
+:root[data-layout='planner'] .spine { display: none; }
+:root[data-layout='planner'] .page-left { order: 2; border-left: 2px dashed var(--paper-edge); box-shadow: none; background: var(--paper-warm); }
+:root[data-layout='planner'] .page-right { box-shadow: none; animation-name: pageLift; }
+
+@keyframes pageLift {
+  from { opacity: 0.4; transform: translateY(14px); }
+}
+
+/* ---------- Writing tools ---------- */
+
+/* Stays in reach while a long page scrolls underneath. Sticky distances start inside the page's padding. */
+.editor-toolbar { position: sticky; top: calc(8px - var(--py)); z-index: 5; gap: 8px 14px; background: var(--paper-warm); }
+:root[data-look='notebook'] .editor-toolbar { background: var(--paper); }
+:root[data-layout='windows'] .editor-toolbar { top: calc(34px - var(--py)); }
+.format-tools,
+.insert-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.insert-tools { flex: 1 1 auto; gap: 6px; }
+
+.insert-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--paper-edge);
+  border-radius: min(var(--round), 17px);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+}
+.insert-btn:hover:not(:disabled) { border-color: var(--heading); }
+.insert-btn:disabled { opacity: 0.5; }
+.insert-btn.active { background: var(--cover); color: var(--on-cover); }
+
+.section-picker { flex-basis: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 42dvh; overflow-y: auto; }
+.section-choice { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--paper-edge); border-radius: min(var(--round), 10px); background: var(--surface); color: var(--ink); font-size: 0.86rem; text-align: left; }
+.section-choice:hover { border-color: var(--heading); }
+
+.editor-ruled-area { background-position: 0 0; }
+.tiptap-doc { max-width: 1200px; min-height: 50dvh; }
+.tiptap-doc img { max-height: 70dvh; }
+/* Keeps the line being written clear of the tools above it. */
+.tiptap-doc > * { scroll-margin-top: 110px; }
+
+:root[data-look='cartoon'] .tiptap-doc h2 { width: fit-content; padding: 0 12px; border-radius: 10px; background: color-mix(in srgb, var(--rose) 45%, var(--paper)); color: var(--ink); }
+:root[data-look='retro'] .tiptap-doc h2 { padding-left: 10px; box-shadow: inset 5px 0 0 var(--heading); }
+:root[data-look='planner'] .tiptap-doc h2 { box-shadow: inset 0 -3px 0 var(--day-accent, var(--rose)); }
+
+/* ---------- Themes panel ---------- */
+
+.studio {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--studio);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  border-left: var(--line);
+  box-shadow: -16px 0 40px rgba(20, 12, 16, 0.28);
+  outline: none;
+}
+.studio-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--paper-edge); }
+.studio-head .segmented button { padding: 8px 12px; }
+.studio-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 28px; }
+.studio-body > * { flex-shrink: 0; }
+.studio-note { margin: 0; }
+.studio-section { display: flex; flex-direction: column; gap: 8px; }
+.studio-section .section-label { margin: 0; }
+.studio-check { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+
+.choice-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.font-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.choice { padding: 7px 12px; border: 1px solid var(--paper-edge); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 0.82rem; }
+.choice:hover { border-color: var(--heading); }
+.choice[aria-pressed='true'] { border-color: var(--heading); box-shadow: 0 0 0 1px var(--heading); font-weight: 600; }
+.choice-grid .choice { padding: 6px; }
+.choice-grid .mini { margin-bottom: 6px; height: 58px; }
+.font-choice { display: flex; flex-direction: column; gap: 2px; text-align: left; overflow: hidden; }
+.font-choice span { height: 28px; font-size: 1.08rem; line-height: 28px; white-space: nowrap; }
+.font-choice small { color: var(--ink-faint); }
+.emblem-choice { padding: 5px 8px; font-size: 1.25rem; }
+.color-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.color-choice { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; }
+.color-choice input { width: 38px; height: 34px; padding: 2px; border: 1px solid var(--paper-edge); border-radius: 8px; background: none; cursor: pointer; }
+
+.mini { display: grid; height: 78px; padding: 6px; gap: 3px; border-radius: 6px; margin-bottom: 4px; grid-template: 'nav side page' 1fr / 6px 1fr 1.9fr; overflow: hidden; }
+.mini i { font-style: normal; border-radius: 2px; }
+.mini-nav { grid-area: nav; background: var(--m-cover); }
+.mini-side { grid-area: side; background: color-mix(in srgb, var(--m-paper) 78%, var(--m-accent)); }
+.mini-page { grid-area: page; display: grid; place-items: center; background: var(--m-paper); color: var(--m-heading); font-size: 1.15rem; font-weight: 600; }
+.mini[data-layout='book'] { gap: 0; }
+.mini[data-layout='book'] .mini-nav { margin: 10px 0; }
+.mini[data-layout='book'] .mini-side { border: 3px solid var(--m-cover); border-right-width: 1px; }
+.mini[data-layout='book'] .mini-page { border: 3px solid var(--m-cover); border-left: none; }
+.mini[data-layout='page'] { grid-template: 'nav page' 1fr / 6px 1fr; }
+.mini[data-layout='page'] .mini-side { display: none; }
+.mini[data-layout='cards'] { gap: 5px; grid-template: 'nav nav' 7px 'side page' 1fr / 1fr 1.9fr; }
+.mini[data-layout='cards'] .mini-nav { margin: 0 22%; border-radius: 4px; }
+.mini[data-layout='windows'] { gap: 5px; padding-bottom: 0; grid-template: 'side page' 1fr 'nav nav' 7px / 1fr 1.9fr; }
+.mini[data-layout='windows'] .mini-nav { margin: 0 -6px; }
+.mini[data-layout='windows'] i:not(.mini-nav) { border-radius: 0; border: 1px solid var(--m-cover); border-top-width: 8px; }
+.mini[data-layout='planner'] { gap: 0; grid-template: 'page side nav' 1fr / 1.9fr 1fr 6px; }
+.mini[data-layout='planner'] .mini-page { border-top: 8px solid var(--m-accent); }
+.mini[data-layout='planner'] .mini-nav { margin: 8px 0; }
+.mini[data-look='cartoon'] i { outline: 2px solid #181412; }
+.mini[data-look='notebook'][data-layout='page'] .mini-page { border-left: 5px dotted color-mix(in srgb, var(--m-heading) 60%, transparent); }
+
+@media (min-width: 921px) {
+  /* The page moves over, so all of it can be seen while the theme changes. */
+  .desk.styling { padding-right: var(--studio); }
+  .styling .cover-themes { right: calc(var(--studio) + 16px); }
+  .styling .ribbon-tab { min-width: 0; overflow: hidden; }
+}
+@media (min-width: 921px) and (max-width: 1400px) {
+  .styling .book-spread { grid-template-columns: 290px 16px minmax(0, 1fr); }
+  :root:is([data-layout='cards'], [data-layout='windows']) .styling .book-spread { grid-template-columns: 290px minmax(0, 1fr); }
+  :root[data-layout='planner'] .styling .book-spread { grid-template-columns: minmax(0, 1fr) 290px; }
+  :root[data-layout='cards'] .styling .tab-name,
+  :root[data-layout='cards'] .styling .brand-name { display: none; }
+}
+@media (min-width: 921px) and (max-width: 1180px) {
+  :root[data-layout='cards'] .tab-name { display: none; }
+}
+@media (min-width: 921px) and (max-height: 640px) {
+  .ribbon-tabs { padding-top: 0; gap: 3px; }
+  .ribbon-tab { height: 48px; }
+}
+
+/* ---------- Phones and small tablets: one page at a time, edge to edge ---------- */
+
+@media (max-width: 920px) {
+  :root[data-layout] .app-shell {
+    grid-template: 'top' auto 'main' minmax(0, 1fr) 'nav' auto / minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+  :root[data-layout] .topbar { display: flex; gap: 8px; padding: max(6px, env(safe-area-inset-top)) 10px 6px; background: var(--cover); }
+  :root[data-layout] .brand,
+  :root[data-layout] .topbar .themes-btn { height: 40px; max-width: none; border: none; box-shadow: none; }
+  .brand { padding: 0 4px; }
+  :root[data-layout] .topbar .themes-btn { border: 1px solid color-mix(in srgb, var(--cover-accent) 55%, transparent); }
+
+  :root[data-layout] .ribbon-tabs {
+    flex-direction: row;
+    gap: 0;
+    margin: 0;
+    padding: 0 2px env(safe-area-inset-bottom);
+    background: var(--paper);
+    border-top: 1px solid var(--paper-edge);
+  }
+  :root[data-layout] .ribbon-tab,
+  :root[data-layout] .ribbon-tab.small-only {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    height: 54px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink-soft);
+  }
+  :root[data-layout='planner'] .ribbon-tab:nth-child(3n):not(.active) { background: none; }
+  :root[data-layout] .ribbon-tab.active { color: var(--heading); box-shadow: inset 0 3px 0 var(--heading); }
+  /* While the writing page shows, only the Write tab is the current one. */
+  :root[data-layout] .ribbon-tabs:has(.small-only.active) .ribbon-tab.active:not(.small-only) { background: none; color: var(--ink-soft); box-shadow: none; }
+  :root[data-layout] .tab-name { display: block; font-size: 0.66rem; }
+
+  :root[data-layout] .book-cover-frame { padding: 0; border: none; border-radius: 0; background: none; box-shadow: none; }
+  :root[data-layout] .book-spread { grid-template: minmax(0, 1fr) / minmax(0, 1fr); gap: 0; border: none; border-radius: 0; box-shadow: none; }
+  :root[data-layout] .spine,
+  :root[data-layout] .show-left .page-right,
+  :root[data-layout] .show-right .page-left { display: none; }
+  :root[data-layout] .page { --px: 16px; --py: 14px; border: none; border-radius: 0; box-shadow: none; }
+  :root[data-layout='windows'] .page { border: 2px solid var(--cover); }
+  :root[data-look='cartoon'][data-layout='cards'] .book-spread { padding: 8px 12px 14px 8px; }
+  :root[data-look='cartoon'][data-layout='cards'] .page { border: 3px solid #181412; border-radius: 18px; box-shadow: 4px 4px 0 #181412; }
+  :root[data-look='notebook'][data-layout='page'] .book-spread { padding-left: 24px; background-size: 24px 34px, auto; background-position: -8px 0, 0 0; }
+  :root[data-theme='nb-legal'][data-layout='page'] .book-spread { padding: 18px 0 0; background: linear-gradient(var(--cover), var(--cover)) 0 0 / 100% 12px no-repeat, var(--paper); }
+  :root[data-look='notebook'] .page-right { padding-left: 14px; background-image: none; }
+
+  .right-topbar { flex-wrap: wrap; gap: 6px; }
+  .date-long { display: none; }
+  .date-short { display: inline; }
+  .icon-btn { width: 40px; height: 40px; }
+
+  /* Two rows that fill the width, big enough for a thumb. */
+  .editor-toolbar { gap: 4px; padding: 5px; top: calc(var(--py) * -1); }
+  :root[data-layout='windows'] .editor-toolbar { top: calc(28px - var(--py)); }
+  .format-tools { flex: 1 1 100%; justify-content: space-between; }
+  .tb-btn { flex: 1; height: 36px; }
+  .tb-sep { display: none; }
+  .insert-tools { flex: 1 1 100%; gap: 4px; }
+  .insert-btn { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; height: 46px; padding: 0 2px; border-radius: 8px; font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size: 0.68rem; }
+  .sticker-choice { width: 46px; height: 46px; }
+  .voice-note { flex-wrap: wrap; align-content: center; gap: 4px 6px; height: calc(var(--rule-height) * 3); min-height: 92px; padding: 0 8px; }
+  .voice-note audio { flex-basis: 100%; }
+  .voice-delete { margin-left: auto; }
+  .voice-label { display: none; }
+  .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* Smaller text makes phones zoom in when a field is tapped. */
+  .field-input,
+  .field-select { font-size: 16px; }
+
+  .studio { top: auto; left: 0; width: auto; height: 68dvh; border-left: none; border-top: var(--line); border-radius: 18px 18px 0 0; box-shadow: 0 -14px 40px rgba(20, 12, 16, 0.35); }
+  .studio-body { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .studio .choice { min-height: 40px; }
+  .toast { bottom: calc(66px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 24px); border-radius: 16px; }
+  .closed-book { height: min(480px, 100dvh - 330px); }
+  .goal-amount { font-size: 16px; }
+}
