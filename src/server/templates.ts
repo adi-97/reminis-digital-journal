@@ -41,7 +41,7 @@ export const BUILT_IN_TEMPLATES: Template[] = [
     'morning',
     'Morning pages',
     'Empty your head before the day starts.',
-    doc(quote('Keep writing. It does not have to be good, or make sense.'), p())
+    EMPTY_DOC
   ),
   make(
     'weekly',

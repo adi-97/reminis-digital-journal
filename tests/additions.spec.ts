@@ -133,6 +133,30 @@ test('emojis have their own section and join the words', async ({ page }) => {
   await expect.poll(() => pictures.evaluateAll((all) => all.every((img) => (img as HTMLImageElement).naturalWidth === 120))).toBe(true)
 })
 
+test('emojis go into the title where the cursor was', async ({ page }) => {
+  await freshPage(page, 'Beach day')
+  const field = page.getByPlaceholder(title)
+  const open = page.getByRole('button', { name: 'Add an emoji to the title' })
+  const emojis = page.getByRole('group', { name: 'Title emojis' })
+  await field.press('Home')
+  await open.click()
+  await emojis.getByRole('button', { name: '🌻' }).click()
+  await emojis.getByRole('button', { name: '😀' }).click()
+  await expect(field).toHaveValue('🌻😀Beach day')
+  await page.screenshot({ path: test.info().outputPath('wide.png') })
+  await page.setViewportSize({ width: 340, height: 640 })
+  await page.screenshot({ path: test.info().outputPath('phone.png') })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.keyboard.press('Escape')
+  await expect(emojis).toHaveCount(0)
+
+  // Opened again and not clicked, the title takes them at the end.
+  await reopen(page, '🌻😀Beach day')
+  await open.click()
+  await emojis.getByRole('button', { name: '🌻' }).click()
+  await expect(field).toHaveValue('🌻😀Beach day🌻')
+})
+
 test('a voice note is recorded, kept and played, and the page waits for it', async ({ page }) => {
   await freshPage(page, 'Spoken')
   await page.getByRole('button', { name: 'Record a voice note' }).click()

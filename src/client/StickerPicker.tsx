@@ -138,9 +138,9 @@ export function StickerPicker({ onPick, onUpload }: Props) {
 }
 
 /** Emojis go into the writing as ordinary characters. */
-export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
+export function EmojiPicker({ label = 'Emojis', onPick }: { label?: string; onPick: (emoji: string) => void }) {
   return (
-    <div className="sticker-picker" role="group" aria-label="Emojis">
+    <div className="sticker-picker" role="group" aria-label={label}>
       {EMOJIS.map(([name, emojis]) => (
         <div key={name}>
           <p className="section-label">{name}</p>

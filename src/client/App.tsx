@@ -39,6 +39,7 @@ import { CoverFace, Opening, type CoverSpot } from './Opening'
 import { PageDecor } from './PageDecor'
 import { ShelfRow, type Shelf } from './ShelfRow'
 import { Scene, ThemePicker } from './ThemePicker'
+import { TitleField } from './TitleField'
 import { dress, findTheme, storedPersonal, titleOf } from './themes'
 import { useEntry, type SaveStatus } from './useEntry'
 
@@ -1357,12 +1358,7 @@ export function App({ journal, shelf, picked }: { journal: Journal; shelf: Shelf
 
                   <PageDecor theme={theme} date={entry.date} />
 
-                  <input
-                    className="entry-title-input"
-                    placeholder="Title this page…"
-                    value={entry.title}
-                    onChange={(e) => change({ title: e.target.value })}
-                  />
+                  <TitleField key={entry.id} value={entry.title} onChange={(title) => change({ title })} />
 
                   <JournalEditor
                     key={`${entry.id}-${generation}`}
